@@ -3361,6 +3361,36 @@ main-firmware memory receiver.
 
 Research: `docs/gx80-lut-webstore.md` section 5c.
 
+---
+
+## 2026-11-29 - GF7 LUT port research opened
+
+**Phase:** Model port research
+**Build/package:** no firmware change; B9 remains the GM1 release
+**Camera state:** DMC-GF7 research only
+
+Opened `research/gf7-luts/` as the first port target. The GF7 is a 2015
+16 MP MFT body with a Photo Style UI close to the GM1/GM5 generation.
+
+Immediate blocker: Panasonic never published a GF7/GF8 firmware update. The
+official Micro Four Thirds firmware list omits both models, and owner reports
+say the GF7 stayed on version 1.0. There is no public image to decode.
+
+The port therefore starts with **firmware acquisition**, not patching:
+
+1. record the GF7 `Version Disp` and body/board details;
+2. research the GF7 service manual and service USB/PTP read path;
+3. obtain a complete hash-verified image by service read or hardware flash
+   dump;
+4. decode the update container and identify CPU/component layout;
+5. confirm the image processor has a 3D LUT/table stage before attempting a
+   patch.
+
+The research README also records the later GX7MK2 and ZS70 tracks; they are
+separate platforms and must not reuse GF7 addresses or packages.
+
+Research: `research/gf7-luts/README.md`.
+
 
 ---
 
