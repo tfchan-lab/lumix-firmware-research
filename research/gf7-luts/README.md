@@ -1,6 +1,7 @@
 # GF7 LUT port research
 
-**Status:** research started 2026-11-29
+**Status:** paused 2026-11-29 — no public GF7 firmware; owner confirms a
+flash dump is out of scope.
 **Target:** DMC-GF7 (Japanese domestic GF7/GF8 family)
 **Goal:** port the GM1/GM5 real-time LUT patch to the GF7
 
@@ -37,6 +38,10 @@ That means the normal GM1/GM5 starting point — download the official update,
 decode it, compare, patch — does not exist for the GF7.
 
 The first milestone is therefore **image acquisition**, not patching.
+
+**Update 2026-11-29:** the owner confirms there is no GF7 update and that a
+flash dump is beyond the available scope. This track is paused until a
+service-readable image or a complete dump becomes available.
 
 ### Acquisition options
 

@@ -176,7 +176,8 @@ Current known GM1 limitations:
 | [`recipes/`](recipes) | Exact guarded LUT/language patch recipes |
 | [`research/gm1-luts`](research/gm1-luts) | Selected assembly review sources for the GM1 LUT subsystems |
 | [`research/gm5-luts`](research/gm5-luts) | GM5 LUT sources, including the working opacity/slider design |
-| [`research/gf7-luts`](research/gf7-luts) | GF7 port research; firmware acquisition blocker and staging plan |
+| [`research/gf7-luts`](research/gf7-luts) | GF7 port research; paused, no public firmware and no flash dump |
+| [`research/zs70-luts`](research/zs70-luts) | ZS70/TZ90 port research; official 1.3 image parsed, key unresolved |
 | [`tools/`](tools) | Decoders, capture verifiers, package builders, emulators |
 | [`tests/`](tests) | Offline tests; firmware/emulator tests skip when private inputs are absent |
 | `work/`, `captures/`, `firmware/` | Local-only inputs and outputs; git-ignored |

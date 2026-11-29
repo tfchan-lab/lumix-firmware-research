@@ -3391,6 +3391,46 @@ separate platforms and must not reuse GF7 addresses or packages.
 
 Research: `research/gf7-luts/README.md`.
 
+---
+
+## 2026-11-29 - GF7 paused; ZS70/TZ90 firmware acquired and parsed
+
+**Phase:** Model port research
+**Build/package:** no firmware change; B9 remains the GM1 release
+**Camera state:** offline analysis only
+
+GF7 track paused: Panasonic never published a GF7 firmware update, and the
+owner confirms a flash dump is out of scope.
+
+ZS70/TZ90 track opened. Unlike the GF7, the DC-ZS70 / DC-TZ90 family has an
+official firmware 1.3 package:
+
+- `ZS70_V13.zip` 80,390,719 bytes;
+- `ZS70_V13.bin` 80,645,120 bytes;
+- binary SHA-256 `a5fd60bd...b9de`;
+- internal model string `DC2702`.
+
+The image uses the same `UPD` outer container as GM1/GM5: duplicated header,
+body CRC32, 23-entry directory and contiguous payloads. The directory parses
+cleanly.
+
+However, the payloads use a model-specific five-round AES key. The GM1, GM5
+and GH2 keys do not decrypt `loader1`, `program` or the other components.
+The ZS70 key is not plaintext in the update. GX9 provides a precedent for
+recovering a raw key at image offset `0x8d0284`, but no ZS70 key has been
+found yet.
+
+The ZS70 is also a much larger platform: 23 components, a 9.3 MB `program`,
+five `postboot` images, 8/9 MB OSD/UI resources, `beauty` and a 32 MB
+`focus_selec`. It is not a GM1 address port.
+
+Next gate: recover the key, decrypt all 23 components and verify their
+directory SHA-256, then determine whether the ZS70 color pipeline has a 3D
+LUT/table stage.
+
+Research: `research/zs70-luts/README.md`; GF7 status:
+`research/gf7-luts/README.md`.
+
 
 ---
 
