@@ -3010,7 +3010,7 @@ B11 `d1c9db78...edbe7`
 | B9 `85792aba` | absolute LIT1 row 1 | ok | ok | yes | yes | Contrast | yes |
 | C1 `ce6b6896` | B9 + bank-marker journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
 | C2 `31c5be20` | B9 + journal load only (save disabled) | ok | ok | yes | yes | Contrast | yes |
-| C3 `b98671cd` | B9 + full marker-page journal | pending | pending | pending | pending | Contrast | yes |
+| C3 `68b2b9f6` | B9 + full marker-page journal | pending | pending | pending | pending | Contrast | yes |
 
 B9 is the functional candidate: stock, LUT bar, number and blend all work;
 the only remaining item is the row label.
@@ -3021,7 +3021,7 @@ the only remaining item is the row label.
 |---|---|---|
 | C1 `ce6b6896` | 16-byte journal in active LUT bank marker (`marker+16`), CRC16, native flash program | LUT slider not normal; changing blend crashes to preview; reverted to B9 |
 | C2 `31c5be20` | same journal, load/trace only; flash save disabled | behaves like B9; blend does not persist after reboot |
-| C3 `b98671cd` | full 1024-byte marker page rewritten through native marker writer `0x407d40b1`; journal record appended in next `0xff` slot | pending camera test |
+| C3 `68b2b9f6` | full 1024-byte marker page rewritten through native marker writer `0x407d40b1`; journal record appended in next `0xff` slot | pending camera test |
 
 ### Label-removal attempts
 
@@ -3588,7 +3588,7 @@ B9 remains the functional fallback.
 ## 2026-12-02 - C2 result; C3 full marker-page journal
 
 **Phase:** Phase 4 - cached image path
-**Build/package:** C2 `31c5be20...a5e02`; C3 `b98671cd...6d530`
+**Build/package:** C2 `31c5be20...a5e02`; C3 `68b2b9f6...777c5`
 **Camera state:** DMC-GM1, B9 base; C3 prepared for test
 
 ### C2 result
@@ -3627,11 +3627,16 @@ page can be rewritten without erasing the LUT bank data.
 
 ### Package
 
-- `work/opacity-native/slider-package-20261201T161112Z/GM1__V11.bin`
-- package `b98671cd...6d530`;
-- program `45284c61...1f985`;
+- `work/opacity-native/slider-package-20261201T161550Z/GM1__V11.bin`
+- package `68b2b9f6...777c5`;
+- program `b9630c01...28b97`;
 - C2 backup `31c5be20...a5e02`;
 - B9 backup `85792aba...4bfd3`.
+
+The first C3 build (`b98671cd...6d530`) passed the stack buffer's cached
+address to the marker writer. It was superseded before the camera test by
+the uncached alias `0xb0...`, matching the import path's source buffer
+convention.
 
 ### Test
 
