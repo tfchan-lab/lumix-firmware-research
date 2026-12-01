@@ -3009,7 +3009,8 @@ B11 `d1c9db78...edbe7`
 | B8 `16f12181` | absolute LIT1 row 1 | ok | ok | yes | no | Contrast | yes |
 | B9 `85792aba` | absolute LIT1 row 1 | ok | ok | yes | yes | Contrast | yes |
 | C1 `ce6b6896` | B9 + bank-marker journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
-| C2 `31c5be20` | B9 + journal load only (save disabled) | pending | pending | pending | pending | Contrast | yes |
+| C2 `31c5be20` | B9 + journal load only (save disabled) | ok | ok | yes | yes | Contrast | yes |
+| C3 `b98671cd` | B9 + full marker-page journal | pending | pending | pending | pending | Contrast | yes |
 
 B9 is the functional candidate: stock, LUT bar, number and blend all work;
 the only remaining item is the row label.
@@ -3019,7 +3020,8 @@ the only remaining item is the row label.
 | Build | Storage | Result |
 |---|---|---|
 | C1 `ce6b6896` | 16-byte journal in active LUT bank marker (`marker+16`), CRC16, native flash program | LUT slider not normal; changing blend crashes to preview; reverted to B9 |
-| C2 `31c5be20` | same journal, load/trace only; flash save disabled | pending camera test |
+| C2 `31c5be20` | same journal, load/trace only; flash save disabled | behaves like B9; blend does not persist after reboot |
+| C3 `b98671cd` | full 1024-byte marker page rewritten through native marker writer `0x407d40b1`; journal record appended in next `0xff` slot | pending camera test |
 
 ### Label-removal attempts
 
@@ -3580,6 +3582,68 @@ load/record path is safe before touching the flash writer again.
 5. If C2 is still abnormal, the load/record path is the problem.
 
 B9 remains the functional fallback.
+
+---
+
+## 2026-12-02 - C2 result; C3 full marker-page journal
+
+**Phase:** Phase 4 - cached image path
+**Build/package:** C2 `31c5be20...a5e02`; C3 `b98671cd...6d530`
+**Camera state:** DMC-GM1, B9 base; C3 prepared for test
+
+### C2 result
+
+C2 behaved like B9 on the LUT page: stock switch, stock sliders, LUT bar,
+number and blend all normal. The blend did not persist after reboot, as
+expected because the save was disabled. This confirms the journal load and
+record path are safe; the C1 crash was in the save path.
+
+### C3 design
+
+C1 wrote a 16-byte record directly at `marker+16` through the low-level
+program function. That address is not a marker page base, and the native
+marker writer only accepts the full 1024-byte marker at `0x8089fc00` /
+`0x808bfc00` (or a full 22528-byte bank at the bank base). C3 uses the native
+writer:
+
+- copy the active bank's 1024-byte marker from flash to a stack buffer;
+- find the first all-`0xff` 16-byte slot at `marker+16..+1023`;
+- append the 10 strength bytes + `OPJ1` magic + CRC16;
+- call `0x407d40b1` with source=buffer, destination=marker base,
+  size=1024, timeout=440000.
+
+The marker writer is the same path the LUT import commit uses for its marker
+page. The header and existing records are preserved in the buffer, so the
+page can be rewritten without erasing the LUT bank data.
+
+### Traces
+
+- `b30017e0` journal load attempts;
+- `b30017e1` valid journal records found;
+- `b30017e2` LUT set calls;
+- `b30017e3` last marker write result (0 = ok);
+- `b30017e4` marker write attempts;
+- `b30017e6` journal full flag.
+
+### Package
+
+- `work/opacity-native/slider-package-20261201T161112Z/GM1__V11.bin`
+- package `b98671cd...6d530`;
+- program `45284c61...1f985`;
+- C2 backup `31c5be20...a5e02`;
+- B9 backup `85792aba...4bfd3`.
+
+### Test
+
+1. Flash C3; stock profile first.
+2. LUT page: set blend to 50; bar/number must behave like B9.
+3. Leave the page and power-cycle; blend must return to 50.
+4. Change blend again and power-cycle; latest value must win.
+5. If the camera crashes or the LUT bank no longer loads, restore B9.
+6. If the marker write is rejected, `b30017e3` holds the low byte of the
+   error and `b30017e4` counts attempts.
+
+The first full-page marker rewrite is a new flash path; keep the B9 backup.
 
 
 ---
