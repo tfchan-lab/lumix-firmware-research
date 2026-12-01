@@ -3010,7 +3010,7 @@ B11 `d1c9db78...edbe7`
 | B9 `85792aba` | absolute LIT1 row 1 | ok | ok | yes | yes | Contrast | yes |
 | C1 `ce6b6896` | B9 + bank-marker journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
 | C2 `31c5be20` | B9 + journal load only (save disabled) | ok | ok | yes | yes | Contrast | yes |
-| C3 `68b2b9f6` | B9 + full marker-page journal | pending | pending | pending | pending | Contrast | yes |
+| C3 `68b2b9f6` | B9 + full marker-page journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
 
 B9 is the functional candidate: stock, LUT bar, number and blend all work;
 the only remaining item is the row label.
@@ -3021,7 +3021,7 @@ the only remaining item is the row label.
 |---|---|---|
 | C1 `ce6b6896` | 16-byte journal in active LUT bank marker (`marker+16`), CRC16, native flash program | LUT slider not normal; changing blend crashes to preview; reverted to B9 |
 | C2 `31c5be20` | same journal, load/trace only; flash save disabled | behaves like B9; blend does not persist after reboot |
-| C3 `68b2b9f6` | full 1024-byte marker page rewritten through native marker writer `0x407d40b1`; journal record appended in next `0xff` slot | pending camera test |
+| C3 `68b2b9f6` | full 1024-byte marker page rewritten through native marker writer `0x407d40b1`; journal record appended in next `0xff` slot | LUT slider behaves like C1; changing blend crashes to preview; LUT bank no longer loads; reverted to B9 |
 
 ### Label-removal attempts
 
@@ -3649,6 +3649,50 @@ convention.
    error and `b30017e4` counts attempts.
 
 The first full-page marker rewrite is a new flash path; keep the B9 backup.
+
+---
+
+## 2026-12-02 - C3 failed; B9 restored
+
+**Phase:** Phase 4 - cached image path
+**Build/package:** C3 `68b2b9f6...777c5`; card restored to B9
+`85792aba...4bfd3`
+**Camera state:** DMC-GM1, B9
+
+### C3 result
+
+| Check | Result |
+|---|---|
+| LUT slider before change | behaves like C1 |
+| Changing blend | crashes to preview |
+| LUT bank load | no longer loads |
+| Stock profile | not reached |
+| Reboot persistence | not reached |
+
+The full-marker-page write corrupted the saved-bank marker, or the page was
+erased and then not rewritten correctly, so the validator no longer accepts
+the LUT bank. The camera still boots to B9; the saved LUT bank needs to be
+re-imported.
+
+### Restore
+
+- C3 backed up as `work/card-backup/GM1__V11-C3-failed.bin`;
+- card restored to B9 `85792aba1fbd283427dd89d1ba8b13d7f968f1de279f840bdbfc0f203f24bfd3`;
+- C2 backup remains `31c5be20...a5e02`.
+
+### Next diagnostic
+
+Do not retry a marker-page write until the import commit's buffer and call
+convention are traced. The import path gets a firmware-allocated buffer from
+`0x407b7000`, converts it to the uncached `0xb0...` alias, and writes the
+bank and marker through `0x407d40b1`. C3 used a stack buffer. The failure is
+consistent with the marker page being erased and then not rewritten
+correctly.
+
+The next safe step is a trace-only build that records the import buffer
+address and the marker page bytes during a normal LUT import, then reuses
+that exact buffer and call sequence. A settings-carrier approach is the
+alternative if the marker page cannot be rewritten safely.
 
 
 ---
