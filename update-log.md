@@ -3431,6 +3431,57 @@ LUT/table stage.
 Research: `research/zs70-luts/README.md`; GF7 status:
 `research/gf7-luts/README.md`.
 
+---
+
+## 2026-12-01 - C1: persistent blend journal
+
+**Phase:** Phase 4 - cached image path
+**Build/package:** `slider-package-20261201T153627Z`, package SHA-256
+`ce6b6896dbd6659a129ae42aec78bb2d12a1e89a45eab04182dc3d213b07be73`
+**Camera state:** DMC-GM1, B9 base; C1 prepared for test
+
+C1 is persistence-only on top of the B9 release. The B10/B11/B12 label
+experiments are removed, so the C1 base is the actual B9 behavior.
+
+### Design
+
+B9 keeps the 10-cell blend record at `0xb3001740` in the owned LUT library
+tail, which is RAM and resets to 100 at boot. C1 adds a journal to the active
+saved-bank marker:
+
+- marker at `bank + 0x1fc00` (`0x8089fc00` / `0x808bfc00`);
+- journal starts at marker `+16`, 16-byte records;
+- each record: 10 strength bytes, `OPJ1` magic, CRC16;
+- the marker validator at `0x407d518b` is changed to accept the journal instead
+  of requiring `marker+16..+1023` to be all `0xff`;
+- on each blend change, C1 appends a record through the native flash program
+  path (`0x407d4029` lock, `0x7bd1b116` program, `0x407d404d` unlock);
+- on first record use after boot, C1 scans the active bank journal and loads
+  the latest valid record.
+
+No 128 KB bank erase is performed per blend change. About 63 journal records
+fit; a new LUT import/commit clears the marker journal and resets the blend.
+
+### Package
+
+- `work/opacity-native/slider-package-20261201T153627Z/GM1__V11.bin`
+- package `ce6b6896...be73`;
+- program `e9cf214a...b47d`;
+- B9 backup `85792aba...4bfd3`.
+
+### Test
+
+1. Flash C1, stock profile first: labels/sliders must be normal.
+2. LUT page: set blend to 50; verify bar/number.
+3. Leave the page and power-cycle; blend must return to 50.
+4. Change blend again, power-cycle; latest value must win.
+5. If the LUT bank no longer restores or the camera crashes, restore B9.
+6. If the 128 GB exFAT card does not prompt for the update, use the 16 GB
+   FAT32 card.
+
+The first journal write is a new flash-write path, so the B9 backup is the
+fallback.
+
 
 ---
 
