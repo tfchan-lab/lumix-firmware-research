@@ -3009,6 +3009,7 @@ B11 `d1c9db78...edbe7`
 | B8 `16f12181` | absolute LIT1 row 1 | ok | ok | yes | no | Contrast | yes |
 | B9 `85792aba` | absolute LIT1 row 1 | ok | ok | yes | yes | Contrast | yes |
 | C1 `ce6b6896` | B9 + bank-marker journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
+| C2 `31c5be20` | B9 + journal load only (save disabled) | pending | pending | pending | pending | Contrast | yes |
 
 B9 is the functional candidate: stock, LUT bar, number and blend all work;
 the only remaining item is the row label.
@@ -3018,6 +3019,7 @@ the only remaining item is the row label.
 | Build | Storage | Result |
 |---|---|---|
 | C1 `ce6b6896` | 16-byte journal in active LUT bank marker (`marker+16`), CRC16, native flash program | LUT slider not normal; changing blend crashes to preview; reverted to B9 |
+| C2 `31c5be20` | same journal, load/trace only; flash save disabled | pending camera test |
 
 ### Label-removal attempts
 
@@ -3535,6 +3537,49 @@ Do not retry the journal write until the following are verified:
 
 A safer fallback is commit-on-exit or a persistent settings carrier, not a
 per-change flash program.
+
+---
+
+## 2026-12-01 - C2: load-only persistence diagnostic
+
+**Phase:** Phase 4 - cached image path
+**Build/package:** `slider-package-20261201T154911Z`, package SHA-256
+`31c5be20bb63630b158625ab0830b644e44e004cfe808d2d406b2f3e6f9a5e02`
+**Camera state:** DMC-GM1, B9 base; C2 prepared for test
+
+C1 crashed on a blend change. C2 isolates the two halves of the journal path:
+
+- keeps the journal load and the marker validator patch;
+- keeps the set trace at `b30017e2`;
+- **disables** the per-change `op_persist_save` flash write;
+- no native slider or UI changes.
+
+C2 therefore cannot persist a new blend yet. Its purpose is to prove the
+load/record path is safe before touching the flash writer again.
+
+### Traces
+
+- `b30017e0` journal load attempts;
+- `b30017e1` valid journal records found;
+- `b30017e2` LUT set calls (save disabled).
+
+### Package
+
+- `work/opacity-native/slider-package-20261201T154911Z/GM1__V11.bin`
+- package `31c5be20...a5e02`;
+- program `3b808b89...ca726`;
+- B9 backup `85792aba...4bfd3`.
+
+### Test
+
+1. Flash C2; stock profile first.
+2. LUT page: the slider must behave like B9, not C1.
+3. Change blend: it must not crash, but it will not persist after reboot.
+4. If C2 is normal, the C1 crash is in the flash save path; the next step is
+   a safer save trigger, not a per-change flash program.
+5. If C2 is still abnormal, the load/record path is the problem.
+
+B9 remains the functional fallback.
 
 
 ---
