@@ -3008,9 +3008,16 @@ B11 `d1c9db78...edbe7`
 | B7 `05305767` | owner row-state | ok | ok | no | no | Contrast | yes |
 | B8 `16f12181` | absolute LIT1 row 1 | ok | ok | yes | no | Contrast | yes |
 | B9 `85792aba` | absolute LIT1 row 1 | ok | ok | yes | yes | Contrast | yes |
+| C1 `ce6b6896` | B9 + bank-marker journal | not tested | not tested | crash on change | abnormal | Contrast | yes |
 
 B9 is the functional candidate: stock, LUT bar, number and blend all work;
 the only remaining item is the row label.
+
+### Persistence candidates
+
+| Build | Storage | Result |
+|---|---|---|
+| C1 `ce6b6896` | 16-byte journal in active LUT bank marker (`marker+16`), CRC16, native flash program | LUT slider not normal; changing blend crashes to preview; reverted to B9 |
 
 ### Label-removal attempts
 
@@ -3481,6 +3488,53 @@ fit; a new LUT import/commit clears the marker journal and resets the blend.
 
 The first journal write is a new flash-write path, so the B9 backup is the
 fallback.
+
+---
+
+## 2026-12-01 - C1 failed; B9 restored
+
+**Phase:** Phase 4 - cached image path
+**Build/package:** C1 `ce6b6896...be73`; card restored to B9
+`85792aba...4bfd3`
+**Camera state:** DMC-GM1, B9
+
+### C1 result
+
+| Check | Result |
+|---|---|
+| LUT slider before change | not normal |
+| Changing blend | crashes to preview |
+| Stock profile | not reached in this test |
+| LUT bank restore | not verified |
+| Reboot persistence | not reached |
+
+C1's journal path is not usable. The failure begins on the LUT slider before
+a blend change, so the `op_rec_get`/`op_persist_load` path or the record state
+is already wrong; changing the blend then reaches the journal save path and
+crashes.
+
+### Restore
+
+- C1 backed up as `work/card-backup/GM1__V11-C1-failed.bin`;
+- card restored to B9 `85792aba1fbd283427dd89d1ba8b13d7f968f1de279f840bdbfc0f203f24bfd3`;
+- B9 is the functional build again.
+
+### Next diagnostic if C1 is revisited
+
+Do not retry the journal write until the following are verified:
+
+1. `op_persist_load` does not alter the 10-byte record or `PERSIST_FLAG`
+   incorrectly at first use.
+2. `op_rec_get` still returns the same values as B9 with the journal code
+   present but the save call disabled.
+3. `op_flash_program`'s lock/program/unlock ABI matches the wrapper at
+   `0x407d40b1`; a trace at entry/exit should prove it is reached only after a
+   deliberate blend change.
+4. The validator byte patch at `0x407d518f`/`0x407d5190` is correct for the
+   exact B9 base.
+
+A safer fallback is commit-on-exit or a persistent settings carrier, not a
+per-change flash program.
 
 
 ---
